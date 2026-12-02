@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ArrowRight, Menu, TrainFront, X } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
+import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
 const navLinks = [
@@ -17,6 +18,7 @@ const navLinks = [
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
+  const { data: session } = authClient.useSession()
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 8)
@@ -109,7 +111,7 @@ export default function Navbar() {
 
         <div className="ml-auto hidden items-center gap-2 lg:flex">
           <Link
-            href="/login"
+            href={session ? "/dashboard" : "/login"}
             className={cn(
               buttonVariants({
                 variant: "ghost",
@@ -119,7 +121,7 @@ export default function Navbar() {
               })
             )}
           >
-            Log in
+            {session ? "Dashboard" : "Log in"}
           </Link>
           <Link
             href="/search"
@@ -189,7 +191,7 @@ export default function Navbar() {
 
             <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-4">
               <Link
-                href="/login"
+                href={session ? "/dashboard" : "/login"}
                 onClick={() => setIsOpen(false)}
                 className={cn(
                   buttonVariants({
@@ -200,7 +202,7 @@ export default function Navbar() {
                   })
                 )}
               >
-                Log in
+                {session ? "Dashboard" : "Log in"}
               </Link>
               <Link
                 href="/search"
