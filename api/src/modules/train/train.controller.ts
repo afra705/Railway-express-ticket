@@ -1,12 +1,170 @@
-import type {Request, Response } from "express"
-import trainService from "./train.service.ts"
+import type { Request, Response } from "express";
+import trainService, {
+  TRAIN_CLASS_KEYS,
+  type CreateTrainInput,
+  type TrainClassInput,
+  type TrainClassKey,
+} from "./train.service.ts";
 
-const getAllTrains = async(req: Request, res: Response)=>{
-    const trains = await trainService.loadAllTrains()
-    res.send({data: trains})
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+type ValidationResult =
+  | { ok: true; value: CreateTrainInput }
+  | { ok: false; errors: Record<string, string> };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-
-export default{
-    getAllTrains
+function isTrainClassKey(value: string): value is TrainClassKey {
+  return (TRAIN_CLASS_KEYS as readonly string[]).includes(value);
 }
+
+function isNumberInRange(
+  value: unknown,
+  min: number,
+  max = Number.POSITIVE_INFINITY,
+): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= min &&
+    value <= max
+  );
+}
+
+function parseCreateTrainInput(body: unknown): ValidationResult {
+  if (!isRecord(body)) {
+    return {
+      ok: false,
+      errors: { form: "Send the train details as a JSON object." },
+    };
+  }
+
+  const errors: Record<string, string> = {};
+
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const number = typeof body.number === "string" ? body.number.trim() : "";
+  const origin = typeof body.origin === "string" ? body.origin.trim() : "";
+  const destination =
+    typeof body.destination === "string" ? body.destination.trim() : "";
+  const departureTime =
+    typeof body.departureTime === "string" ? body.departureTime.trim() : "";
+  const arrivalTime =
+    typeof body.arrivalTime === "string" ? body.arrivalTime.trim() : "";
+
+  if (!name) errors.name = "Enter the train name.";
+  if (!number) errors.number = "Enter the train number.";
+  if (!origin) errors.origin = "Enter the origin station.";
+  if (!destination) errors.destination = "Enter the destination station.";
+
+  if (!TIME_PATTERN.test(departureTime)) {
+    errors.departureTime = "Use HH:mm, for example 07:30.";
+  }
+
+  if (!TIME_PATTERN.test(arrivalTime)) {
+    errors.arrivalTime = "Use HH:mm, for example 11:45.";
+  }
+
+  const classes: TrainClassInput[] = [];
+  const rawClasses = body.classes;
+
+  if (!Array.isArray(rawClasses) || rawClasses.length === 0) {
+    errors.classes = "Add at least one travel class.";
+  } else {
+    const seenClasses = new Set<string>();
+
+    rawClasses.forEach((rawClass, index) => {
+      if (!isRecord(rawClass)) {
+        errors[`classes.${index}`] = "Send this class as a JSON object.";
+        return;
+      }
+
+      const classKey = rawClass.class;
+      if (typeof classKey !== "string" || !isTrainClassKey(classKey)) {
+        errors[`classes.${index}.class`] = "Choose a valid travel class.";
+        return;
+      }
+
+      if (seenClasses.has(classKey)) {
+        errors[`classes.${index}.class`] =
+          "Each travel class can only be added once.";
+        return;
+      }
+      seenClasses.add(classKey);
+
+      const seatCount = rawClass.seatCount;
+      if (!isNumberInRange(seatCount, 1, 100) || !Number.isInteger(seatCount)) {
+        errors[`classes.${index}.seatCount`] =
+          "Seat count must be a whole number from 1 to 100.";
+        return;
+      }
+
+      const baseFare = rawClass.baseFare;
+      if (!isNumberInRange(baseFare, 0)) {
+        errors[`classes.${index}.baseFare`] =
+          "Base fare must be a number of 0 or more.";
+        return;
+      }
+
+      const perKmRate = rawClass.perKmRate;
+      if (!isNumberInRange(perKmRate, 0)) {
+        errors[`classes.${index}.perKmRate`] =
+          "Per-km rate must be a number of 0 or more.";
+        return;
+      }
+
+      classes.push({ class: classKey, seatCount, baseFare, perKmRate });
+    });
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+
+  return {
+    ok: true,
+    value: {
+      name,
+      number,
+      origin,
+      destination,
+      departureTime,
+      arrivalTime,
+      classes,
+    },
+  };
+}
+
+const getAllTrains = async (_req: Request, res: Response) => {
+  const trains = await trainService.loadAllTrains();
+  res.send({ data: trains });
+};
+
+const createTrain = (req: Request, res: Response) => {
+  const result = parseCreateTrainInput(req.body);
+
+  if (!result.ok) {
+    res.status(400).json({
+      message: "Check the train details and try again.",
+      errors: result.errors,
+    });
+    return;
+  }
+
+  const train = trainService.prepareTrain(result.value);
+
+  // TODO(FR-OPR-1): persist `train` in MongoDB. The database write is
+  // deliberately left out until the train collection shape is finalised.
+  res.status(202).json({
+    data: train,
+    persisted: false,
+    message:
+      "Train details received. Saving to the database is not implemented yet.",
+  });
+};
+
+export default {
+  getAllTrains,
+  createTrain,
+};
