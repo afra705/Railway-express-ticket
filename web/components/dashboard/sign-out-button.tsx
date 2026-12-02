@@ -3,11 +3,19 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2, LogOut } from "lucide-react"
+import type { VariantProps } from "class-variance-authority"
 
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { cn } from "@/lib/utils"
 
-export function SignOutButton() {
+export function SignOutButton({
+  className,
+  variant = "outline",
+}: {
+  className?: string
+  variant?: VariantProps<typeof buttonVariants>["variant"]
+}) {
   const router = useRouter()
   const [isPending, setIsPending] = useState(false)
 
@@ -21,19 +29,17 @@ export function SignOutButton() {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant={variant}
       disabled={isPending}
       onClick={handleSignOut}
-      className="h-9 gap-2 rounded-lg px-3 text-sm"
+      className={cn("h-8 gap-2 rounded-lg px-2.5 text-xs", className)}
     >
       {isPending ? (
-        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
       ) : (
-        <LogOut className="size-4" aria-hidden="true" />
+        <LogOut className="size-3.5" aria-hidden="true" />
       )}
-      <span className="hidden sm:inline">
-        {isPending ? "Signing out..." : "Sign out"}
-      </span>
+      {isPending ? "Signing out..." : "Sign out"}
     </Button>
   )
 }
