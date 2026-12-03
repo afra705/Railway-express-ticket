@@ -1,7 +1,7 @@
 "use client"
 
 import {
-  useId,
+  useCallback,
   useState,
   type ComponentProps,
   type FormEvent,
@@ -15,7 +15,13 @@ import {
   TrainFront,
 } from "lucide-react"
 
-import { createTrain, type TrainClassKey } from "@/app/all-api/train"
+import {
+  createTrain,
+  listTrains,
+  TrainApiError,
+  type TrainClassKey,
+  type TrainRecord,
+} from "@/app/all-api/train"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -57,6 +63,12 @@ const TRAIN_CLASSES: Array<{
   },
 ]
 
+const CLASS_LABELS: Record<TrainClassKey, string> = {
+  economy: "Economy",
+  standard: "Standard",
+  premium: "Premium",
+}
+
 type ClassValues = {
   seatCount: string
   baseFare: string
@@ -78,6 +90,13 @@ type Status = {
   message: string
 }
 
+const savedAtFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Dhaka",
+})
+
 function createEmptyForm(): FormValues {
   return {
     name: "",
@@ -94,6 +113,7 @@ function createEmptyForm(): FormValues {
   }
 }
 
+/** Client-side checks so obvious mistakes are caught before the request. */
 function validate(values: FormValues) {
   const errors: Record<string, string> = {}
 
@@ -148,6 +168,10 @@ function validate(values: FormValues) {
   }
 
   return errors
+}
+
+function fieldId(name: string) {
+  return `train-${name}`
 }
 
 function TextField({
@@ -215,12 +239,32 @@ function FieldGroup({
   )
 }
 
-export function TrainForm() {
-  const formId = useId()
+export function TrainForm({
+  initialTrains,
+  initialError,
+}: {
+  initialTrains: TrainRecord[]
+  initialError: string | null
+}) {
   const [values, setValues] = useState<FormValues>(createEmptyForm)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [status, setStatus] = useState<Status | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const [trains, setTrains] = useState<TrainRecord[]>(initialTrains)
+  const [trainsError, setTrainsError] = useState<string | null>(initialError)
+
+  const loadTrains = useCallback(async () => {
+    try {
+      const response = await listTrains()
+      setTrains(response.data)
+      setTrainsError(null)
+    } catch (error) {
+      setTrainsError(
+        error instanceof Error ? error.message : "Could not load saved trains."
+      )
+    }
+  }, [])
 
   function setField(field: keyof Omit<FormValues, "classes">, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -249,6 +293,7 @@ export function TrainForm() {
     }))
 
     const errorKey = `classes.${classKey}.${field}`
+
     setErrors((current) => {
       if (!current[errorKey]) return current
       const next = { ...current }
@@ -297,15 +342,19 @@ export function TrainForm() {
         })),
       })
 
+      setValues(createEmptyForm())
       setStatus({ tone: "success", message: response.message })
+      await loadTrains()
     } catch (error) {
-      setStatus({
-        tone: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "The train details could not be submitted.",
-      })
+      if (error instanceof TrainApiError) {
+        setErrors(error.errors)
+        setStatus({ tone: "error", message: error.message })
+      } else {
+        setStatus({
+          tone: "error",
+          message: "The train details could not be saved. Please try again.",
+        })
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -325,21 +374,6 @@ export function TrainForm() {
           approved travel class.
         </p>
       </header>
-
-      <div
-        role="note"
-        className="flex items-start gap-3 rounded-xl border border-accent/25 bg-accent/10 px-4 py-3 text-sm text-foreground"
-      >
-        <CircleAlert
-          className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300"
-          aria-hidden="true"
-        />
-        <p>
-          <span className="font-semibold">Not saved yet.</span> The form sends
-          the train to the API, but the database write is intentionally left for
-          a later change.
-        </p>
-      </div>
 
       {status && (
         <div
@@ -376,7 +410,7 @@ export function TrainForm() {
           </CardHeader>
           <CardContent className="grid gap-5 sm:grid-cols-2">
             <TextField
-              id={`${formId}-name`}
+              id={fieldId("name")}
               label="Train name"
               value={values.name}
               onChange={(value) => setField("name", value)}
@@ -385,7 +419,7 @@ export function TrainForm() {
               autoComplete="off"
             />
             <TextField
-              id={`${formId}-number`}
+              id={fieldId("number")}
               label="Train number"
               value={values.number}
               onChange={(value) => setField("number", value)}
@@ -394,7 +428,7 @@ export function TrainForm() {
               autoComplete="off"
             />
             <TextField
-              id={`${formId}-origin`}
+              id={fieldId("origin")}
               label="Origin station"
               value={values.origin}
               onChange={(value) => setField("origin", value)}
@@ -403,7 +437,7 @@ export function TrainForm() {
               autoComplete="off"
             />
             <TextField
-              id={`${formId}-destination`}
+              id={fieldId("destination")}
               label="Destination station"
               value={values.destination}
               onChange={(value) => setField("destination", value)}
@@ -412,7 +446,7 @@ export function TrainForm() {
               autoComplete="off"
             />
             <TextField
-              id={`${formId}-departure`}
+              id={fieldId("departure")}
               label="Departure time"
               type="time"
               value={values.departureTime}
@@ -421,7 +455,7 @@ export function TrainForm() {
               hint="Asia/Dhaka time (NFR-6)."
             />
             <TextField
-              id={`${formId}-arrival`}
+              id={fieldId("arrival")}
               label="Arrival time"
               type="time"
               value={values.arrivalTime}
@@ -460,7 +494,7 @@ export function TrainForm() {
                 >
                   <div className="grid gap-4 sm:grid-cols-3">
                     <TextField
-                      id={`${formId}-${trainClass.key}-seats`}
+                      id={fieldId(`${trainClass.key}-seats`)}
                       label="Seat count"
                       type="number"
                       inputMode="numeric"
@@ -475,7 +509,7 @@ export function TrainForm() {
                       hint="1–100 seats."
                     />
                     <TextField
-                      id={`${formId}-${trainClass.key}-base-fare`}
+                      id={fieldId(`${trainClass.key}-base-fare`)}
                       label="Base fare (BDT)"
                       type="number"
                       inputMode="decimal"
@@ -489,7 +523,7 @@ export function TrainForm() {
                       hint="Fixed part of the fare (FR-FAR-1)."
                     />
                     <TextField
-                      id={`${formId}-${trainClass.key}-per-km`}
+                      id={fieldId(`${trainClass.key}-per-km`)}
                       label="Per-km rate (BDT)"
                       type="number"
                       inputMode="decimal"
@@ -511,8 +545,7 @@ export function TrainForm() {
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs leading-5 text-muted-foreground">
-            All fields are required. The train is not persisted until the
-            backend database step is implemented.
+            All fields are required. Seat counts are capped at 100 per class.
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -535,11 +568,79 @@ export function TrainForm() {
               ) : (
                 <TrainFront className="size-4" aria-hidden="true" />
               )}
-              {isSubmitting ? "Submitting…" : "Submit train"}
+              {isSubmitting ? "Saving..." : "Save train"}
             </Button>
           </div>
         </div>
       </form>
+
+      <Card>
+        <CardHeader className="border-b border-border">
+          <CardTitle>Saved trains</CardTitle>
+          <CardDescription>
+            {trains.length} {trains.length === 1 ? "train" : "trains"} on record.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {trainsError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-3 text-sm text-destructive"
+            >
+              <CircleAlert
+                className="mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
+              <p>{trainsError}</p>
+            </div>
+          ) : trains.length === 0 ? (
+            <p className="py-6 text-sm text-muted-foreground">
+              No trains have been saved yet. Use the form above to add the
+              first one.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {trains.map((train) => (
+                <li
+                  key={train.id}
+                  className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium text-foreground">
+                      {train.name}{" "}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        #{train.number}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {train.origin} to {train.destination} ·{" "}
+                      {train.departureTime}–{train.arrivalTime} · added{" "}
+                      {savedAtFormatter.format(new Date(train.createdAt))}
+                    </p>
+                  </div>
+
+                  {train.classes.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      No classes recorded
+                    </p>
+                  ) : (
+                    <ul className="flex flex-wrap gap-1.5">
+                      {train.classes.map((trainClass) => (
+                        <li key={trainClass.class}>
+                          <Badge variant="secondary">
+                            {CLASS_LABELS[trainClass.class]} ·{" "}
+                            {trainClass.seatCount} seats
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

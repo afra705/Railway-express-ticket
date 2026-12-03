@@ -1,37 +1,37 @@
-import { ObjectId, Long } from "mongodb";
-import { db } from "../../config/db.ts";
+import type { Long, ObjectId } from "mongodb"
+import { getDB } from "../../config/db.ts"
 
-export type PaymentProvider = "SSLCOMMERZ";
+export type PaymentProvider = "SSLCOMMERZ"
 
-export type PaymentTransactionStatus = "SUCCEEDED";
+export type PaymentTransactionStatus = "SUCCEEDED"
 
-export type Currency = "BDT";
+export type Currency = "BDT"
 
 export interface Money {
-  amountMinor: Long;
-  currency: Currency;
+  amountMinor: Long
+  currency: Currency
 }
 
 export interface Payment {
-  _id: ObjectId;
+  _id: ObjectId
 
-  bookingId: ObjectId;
+  bookingId: ObjectId
 
-  provider: PaymentProvider;
+  provider: PaymentProvider
 
-  providerTransactionId: string;
+  providerTransactionId: string
 
-  providerValidationId?: string | null;
+  providerValidationId?: string | null
 
-  status: PaymentTransactionStatus;
+  status: PaymentTransactionStatus
 
-  amount: Money;
+  amount: Money
 
-  receivedAt: Date;
+  receivedAt: Date
 
-  createdAt: Date;
+  createdAt: Date
 
-  updatedAt: Date;
+  updatedAt: Date
 }
 
-export const paymentsCollection = db.collection<Payment>('payments');
+export const getPaymentsCollection = () => getDB().collection<Payment>("payments")

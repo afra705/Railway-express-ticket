@@ -1,11 +1,9 @@
-import { paymentsCollection } from "./payment.model.ts";
+import { getPaymentsCollection } from "./payment.model.ts"
 
-const loadAllPayments = async()=>{
-      const cursor = paymentsCollection.find();
-    const result = await cursor.toArray();
-    return result;
+const loadAllPayments = async () => {
+  return getPaymentsCollection().find().toArray()
 }
 
-export default{
-    loadAllPayments
+export default {
+  loadAllPayments,
 }
