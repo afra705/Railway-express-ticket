@@ -1,109 +1,19 @@
 "use client"
 
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useState } from "react"
+import { CircleCheck, Radio, ShieldCheck, TicketCheck } from "lucide-react"
+
 import {
-  ArrowLeftRight,
-  CalendarDays,
-  CircleCheck,
-  MapPin,
-  Radio,
-  Search,
-  ShieldCheck,
-  TicketCheck,
-} from "lucide-react"
-import type { LucideIcon } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-
-const stations = [
-  "Dhaka",
-  "Chattogram",
-  "Sylhet",
-  "Rajshahi",
-  "Khulna",
-  "Cox's Bazar",
-]
+  DEFAULT_TRAIN_SEARCH_VALUES,
+  TrainSearchForm,
+  type TrainSearchValues,
+} from "@/components/search/train-search-form"
 
 const trustItems = [
   { label: "Easy booking", icon: TicketCheck },
   { label: "Secure payment", icon: ShieldCheck },
   { label: "Real-time availability", icon: Radio },
 ]
-
-type FieldShellProps = {
-  id: string
-  label: string
-  icon: LucideIcon
-  children: ReactNode
-  className?: string
-}
-
-function FieldShell({
-  id,
-  label,
-  icon: Icon,
-  children,
-  className,
-}: FieldShellProps) {
-  return (
-    <div
-      className={cn(
-        "flex min-w-0 items-center gap-3 rounded-xl px-3 py-3 transition-colors focus-within:bg-muted/60 focus-within:ring-2 focus-within:ring-ring/20 focus-within:ring-inset hover:bg-muted/50 sm:px-4",
-        className
-      )}
-    >
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-        <Icon className="size-4" strokeWidth={2} aria-hidden="true" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <label
-          htmlFor={id}
-          className="block text-xs font-medium text-muted-foreground"
-        >
-          {label}
-        </label>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-function formatJourneyDate(value: string) {
-  if (!value) return "Select date"
-
-  const [year, month, day] = value.split("-").map(Number)
-  if (!year || !month || !day) return "Select date"
-
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(year, month - 1, day))
-}
-
-function SwapButton({ onSwap }: { onSwap: () => void }) {
-  return (
-    <div className="relative flex items-center justify-center py-1 sm:px-1 sm:py-0">
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border sm:hidden"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-1/2 hidden h-px -translate-y-1/2 bg-border sm:block"
-      />
-      <button
-        type="button"
-        onClick={onSwap}
-        aria-label="Swap departure and arrival stations"
-        className="group relative z-10 grid size-9 place-items-center rounded-full border border-border bg-card text-primary shadow-[0_4px_12px_-6px_rgba(15,23,42,0.35)] transition-all duration-200 hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none active:scale-95"
-      >
-        <ArrowLeftRight className="size-4 transition-transform duration-300 motion-safe:group-hover:rotate-180" />
-      </button>
-    </div>
-  )
-}
 
 function TrainWindowScene() {
   return (
@@ -311,18 +221,9 @@ function TicketPreview({ from, to }: { from: string; to: string }) {
 }
 
 export default function Banner() {
-  const [fromStation, setFromStation] = useState("Dhaka")
-  const [toStation, setToStation] = useState("Chattogram")
-  const [journeyDate, setJourneyDate] = useState("")
-
-  const swapStations = () => {
-    setFromStation(toStation)
-    setToStation(fromStation)
-  }
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-  }
+  const [search, setSearch] = useState<TrainSearchValues>(
+    DEFAULT_TRAIN_SEARCH_VALUES
+  )
 
   return (
     <section
@@ -344,90 +245,11 @@ export default function Banner() {
             classes and fares, and reserve your seat in one clear flow.
           </p>
 
-          <form
-            onSubmit={handleSubmit}
-            aria-label="Search trains"
-            className="relative mt-8 rounded-[1.4rem] border border-border bg-card p-2 shadow-[0_28px_80px_-48px_rgba(20,83,45,0.65)]"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
-              <FieldShell id="from-station" label="From" icon={MapPin}>
-                <input
-                  id="from-station"
-                  name="from"
-                  type="text"
-                  list="station-options"
-                  value={fromStation}
-                  onChange={(event) => setFromStation(event.target.value)}
-                  placeholder="Departure station"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="mt-0.5 w-full truncate bg-transparent text-[15px] font-semibold text-foreground outline-none placeholder:font-medium placeholder:text-muted-foreground"
-                />
-              </FieldShell>
-
-              <SwapButton onSwap={swapStations} />
-
-              <FieldShell id="to-station" label="To" icon={MapPin}>
-                <input
-                  id="to-station"
-                  name="to"
-                  type="text"
-                  list="station-options"
-                  value={toStation}
-                  onChange={(event) => setToStation(event.target.value)}
-                  placeholder="Arrival station"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="mt-0.5 w-full truncate bg-transparent text-[15px] font-semibold text-foreground outline-none placeholder:font-medium placeholder:text-muted-foreground"
-                />
-              </FieldShell>
-            </div>
-
-            <div className="mt-1 grid gap-1 border-t border-dashed border-border pt-1 sm:grid-cols-[1fr_auto] sm:items-center">
-              <FieldShell
-                id="journey-date"
-                label="Journey date"
-                icon={CalendarDays}
-              >
-                <div className="relative mt-0.5">
-                  <span
-                    className={cn(
-                      "block truncate text-[15px]",
-                      journeyDate
-                        ? "font-semibold text-foreground"
-                        : "font-medium text-muted-foreground"
-                    )}
-                  >
-                    {formatJourneyDate(journeyDate)}
-                  </span>
-                  <input
-                    id="journey-date"
-                    name="date"
-                    type="date"
-                    value={journeyDate}
-                    onChange={(event) => setJourneyDate(event.target.value)}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  />
-                </div>
-              </FieldShell>
-
-              <div className="p-1 sm:pl-2">
-                <Button
-                  type="submit"
-                  className="h-12 w-full gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[0_14px_30px_-18px_rgba(20,83,45,0.9)] hover:bg-primary/90 sm:h-13 sm:w-auto"
-                >
-                  <Search className="size-4" aria-hidden="true" />
-                  Search trains
-                </Button>
-              </div>
-            </div>
-
-            <datalist id="station-options">
-              {stations.map((station) => (
-                <option key={station} value={station} />
-              ))}
-            </datalist>
-          </form>
+          <TrainSearchForm
+            className="mt-8"
+            initialValues={search}
+            onChange={setSearch}
+          />
 
           <ul
             aria-label="Why book with Railway Express"
@@ -454,7 +276,7 @@ export default function Banner() {
             <div className="mb-4 flex items-center gap-3 px-1 text-[13px] font-medium text-white/70">
               <span className="inline-flex min-w-0 items-center gap-1.5">
                 <span className="size-1.5 shrink-0 rounded-full bg-accent" />
-                <span className="truncate">{fromStation || "From"}</span>
+                <span className="truncate">{search.from || "From"}</span>
               </span>
               <span
                 aria-hidden="true"
@@ -464,7 +286,7 @@ export default function Banner() {
                 <span className="absolute left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-accent" />
               </span>
               <span className="inline-flex min-w-0 items-center gap-1.5">
-                <span className="truncate">{toStation || "To"}</span>
+                <span className="truncate">{search.to || "To"}</span>
                 <span className="size-1.5 shrink-0 rounded-full bg-accent" />
               </span>
             </div>
@@ -479,7 +301,7 @@ export default function Banner() {
               />
             </div>
 
-            <TicketPreview from={fromStation} to={toStation} />
+            <TicketPreview from={search.from} to={search.to} />
           </div>
         </div>
       </div>
