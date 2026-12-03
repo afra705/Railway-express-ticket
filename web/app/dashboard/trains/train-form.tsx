@@ -1,26 +1,18 @@
 "use client"
 
 import {
-  useCallback,
   useState,
   type ComponentProps,
   type FormEvent,
   type ReactNode,
 } from "react"
-import {
-  CheckCircle2,
-  CircleAlert,
-  Loader2,
-  RotateCcw,
-  TrainFront,
-} from "lucide-react"
+import { useRouter } from "next/navigation"
+import { CircleAlert, Loader2, RotateCcw, TrainFront } from "lucide-react"
 
 import {
   createTrain,
-  listTrains,
   TrainApiError,
   type TrainClassKey,
-  type TrainRecord,
 } from "@/app/all-api/train"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -33,7 +25,6 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { cn } from "@/lib/utils"
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -63,12 +54,6 @@ const TRAIN_CLASSES: Array<{
   },
 ]
 
-const CLASS_LABELS: Record<TrainClassKey, string> = {
-  economy: "Economy",
-  standard: "Standard",
-  premium: "Premium",
-}
-
 type ClassValues = {
   seatCount: string
   baseFare: string
@@ -84,18 +69,6 @@ type FormValues = {
   arrivalTime: string
   classes: Record<TrainClassKey, ClassValues>
 }
-
-type Status = {
-  tone: "success" | "error"
-  message: string
-}
-
-const savedAtFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Dhaka",
-})
 
 function createEmptyForm(): FormValues {
   return {
@@ -239,35 +212,16 @@ function FieldGroup({
   )
 }
 
-export function TrainForm({
-  initialTrains,
-  initialError,
-}: {
-  initialTrains: TrainRecord[]
-  initialError: string | null
-}) {
+export function TrainForm() {
+  const router = useRouter()
   const [values, setValues] = useState<FormValues>(createEmptyForm)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [status, setStatus] = useState<Status | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const [trains, setTrains] = useState<TrainRecord[]>(initialTrains)
-  const [trainsError, setTrainsError] = useState<string | null>(initialError)
-
-  const loadTrains = useCallback(async () => {
-    try {
-      const response = await listTrains()
-      setTrains(response.data)
-      setTrainsError(null)
-    } catch (error) {
-      setTrainsError(
-        error instanceof Error ? error.message : "Could not load saved trains."
-      )
-    }
-  }, [])
 
   function setField(field: keyof Omit<FormValues, "classes">, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
+    setErrorMessage(null)
     setErrors((current) => {
       if (!current[field]) return current
       const next = { ...current }
@@ -292,6 +246,8 @@ export function TrainForm({
       },
     }))
 
+    setErrorMessage(null)
+
     const errorKey = `classes.${classKey}.${field}`
 
     setErrors((current) => {
@@ -305,7 +261,7 @@ export function TrainForm({
   function handleReset() {
     setValues(createEmptyForm())
     setErrors({})
-    setStatus(null)
+    setErrorMessage(null)
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -315,19 +271,16 @@ export function TrainForm({
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
-      setStatus({
-        tone: "error",
-        message: "Check the highlighted fields before submitting.",
-      })
+      setErrorMessage("Check the highlighted fields before submitting.")
       return
     }
 
     setErrors({})
-    setStatus(null)
+    setErrorMessage(null)
     setIsSubmitting(true)
 
     try {
-      const response = await createTrain({
+      await createTrain({
         name: values.name.trim(),
         number: values.number.trim(),
         origin: values.origin.trim(),
@@ -342,18 +295,17 @@ export function TrainForm({
         })),
       })
 
-      setValues(createEmptyForm())
-      setStatus({ tone: "success", message: response.message })
-      await loadTrains()
+      // The list page reads from the API, so refresh it after navigating.
+      router.push("/dashboard/trains?created=1")
+      router.refresh()
     } catch (error) {
       if (error instanceof TrainApiError) {
         setErrors(error.errors)
-        setStatus({ tone: "error", message: error.message })
+        setErrorMessage(error.message)
       } else {
-        setStatus({
-          tone: "error",
-          message: "The train details could not be saved. Please try again.",
-        })
+        setErrorMessage(
+          "The train details could not be saved. Please try again."
+        )
       }
     } finally {
       setIsSubmitting(false)
@@ -375,28 +327,16 @@ export function TrainForm({
         </p>
       </header>
 
-      {status && (
+      {errorMessage && (
         <div
-          role={status.tone === "error" ? "alert" : "status"}
-          className={cn(
-            "flex items-start gap-3 rounded-xl border px-4 py-3 text-sm text-foreground",
-            status.tone === "success"
-              ? "border-primary/25 bg-primary/10"
-              : "border-destructive/25 bg-destructive/10"
-          )}
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-foreground"
         >
-          {status.tone === "success" ? (
-            <CheckCircle2
-              className="mt-0.5 size-4 shrink-0 text-primary"
-              aria-hidden="true"
-            />
-          ) : (
-            <CircleAlert
-              className="mt-0.5 size-4 shrink-0 text-destructive"
-              aria-hidden="true"
-            />
-          )}
-          <p>{status.message}</p>
+          <CircleAlert
+            className="mt-0.5 size-4 shrink-0 text-destructive"
+            aria-hidden="true"
+          />
+          <p>{errorMessage}</p>
         </div>
       )}
 
@@ -545,7 +485,8 @@ export function TrainForm({
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs leading-5 text-muted-foreground">
-            All fields are required. Seat counts are capped at 100 per class.
+            All fields are required. After saving, you will return to the
+            trains list.
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -573,74 +514,6 @@ export function TrainForm({
           </div>
         </div>
       </form>
-
-      <Card>
-        <CardHeader className="border-b border-border">
-          <CardTitle>Saved trains</CardTitle>
-          <CardDescription>
-            {trains.length} {trains.length === 1 ? "train" : "trains"} on record.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {trainsError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-3 text-sm text-destructive"
-            >
-              <CircleAlert
-                className="mt-0.5 size-4 shrink-0"
-                aria-hidden="true"
-              />
-              <p>{trainsError}</p>
-            </div>
-          ) : trains.length === 0 ? (
-            <p className="py-6 text-sm text-muted-foreground">
-              No trains have been saved yet. Use the form above to add the
-              first one.
-            </p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {trains.map((train) => (
-                <li
-                  key={train.id}
-                  className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <p className="font-medium text-foreground">
-                      {train.name}{" "}
-                      <span className="text-sm font-normal text-muted-foreground">
-                        #{train.number}
-                      </span>
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {train.origin} to {train.destination} ·{" "}
-                      {train.departureTime}–{train.arrivalTime} · added{" "}
-                      {savedAtFormatter.format(new Date(train.createdAt))}
-                    </p>
-                  </div>
-
-                  {train.classes.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">
-                      No classes recorded
-                    </p>
-                  ) : (
-                    <ul className="flex flex-wrap gap-1.5">
-                      {train.classes.map((trainClass) => (
-                        <li key={trainClass.class}>
-                          <Badge variant="secondary">
-                            {CLASS_LABELS[trainClass.class]} ·{" "}
-                            {trainClass.seatCount} seats
-                          </Badge>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
     </div>
   )
 }
