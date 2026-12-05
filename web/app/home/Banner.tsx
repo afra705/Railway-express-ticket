@@ -5,9 +5,9 @@ import { CircleCheck, Radio, ShieldCheck, TicketCheck } from "lucide-react"
 
 import {
   DEFAULT_TRAIN_SEARCH_VALUES,
-  TrainSearchForm,
   type TrainSearchValues,
-} from "@/components/search/train-search-form"
+} from "@/lib/train-search"
+import { TrainSearchForm } from "@/components/search/train-search-form"
 
 const trustItems = [
   { label: "Easy booking", icon: TicketCheck },

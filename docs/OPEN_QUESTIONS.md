@@ -18,6 +18,7 @@ Do not answer these by guessing in code.
 | Q-16 | Is there a deadline or launch target? | Stage 4 | None |
 | Q-17 | How will success be measured after launch? | Post-MVP | Deferred |
 | Q-19 | Is there a minimum fare or a rounding rule? | Stage 2 | Round to the nearest taka; no minimum |
+| Q-20 | Do unpaid bookings expire or get cleaned up, and after how long? | Stage 4 (booking/payment) | Unpaid bookings are kept indefinitely; no cleanup job |
 
 ## Closed
 

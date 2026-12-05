@@ -6,28 +6,13 @@ import { ArrowLeftRight, CalendarDays, MapPin, Search } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { formatJourneyDate, normalizeJourneyDate } from "@/lib/datetime"
+import {
+  DEFAULT_TRAIN_SEARCH_VALUES,
+  SEARCH_STATIONS,
+  type TrainSearchValues,
+} from "@/lib/train-search"
 import { cn } from "@/lib/utils"
-
-export const SEARCH_STATIONS = [
-  "Dhaka",
-  "Chattogram",
-  "Sylhet",
-  "Rajshahi",
-  "Khulna",
-  "Cox's Bazar",
-] as const
-
-export type TrainSearchValues = {
-  from: string
-  to: string
-  date: string
-}
-
-export const DEFAULT_TRAIN_SEARCH_VALUES: TrainSearchValues = {
-  from: "Dhaka",
-  to: "Chattogram",
-  date: "",
-}
 
 type FieldShellProps = {
   id: string
@@ -65,34 +50,6 @@ function FieldShell({
       </div>
     </div>
   )
-}
-
-const JOURNEY_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
-
-function normalizeJourneyDate(value: string | undefined) {
-  if (!value || !JOURNEY_DATE_PATTERN.test(value)) return ""
-
-  const [year, month, day] = value.split("-").map(Number)
-  const date = new Date(year, month - 1, day)
-  const isValidDate =
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
-
-  return isValidDate ? value : ""
-}
-
-function formatJourneyDate(value: string) {
-  const normalized = normalizeJourneyDate(value)
-  if (!normalized) return "Select date"
-
-  const [year, month, day] = normalized.split("-").map(Number)
-
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(year, month - 1, day))
 }
 
 function SwapButton({ onSwap }: { onSwap: () => void }) {
