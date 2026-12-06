@@ -7,9 +7,9 @@ import { Menu, ShieldCheck, TrainFront, X } from "lucide-react"
 
 import { SignOutButton } from "@/components/dashboard/sign-out-button"
 import {
-  DASHBOARD_NAV,
   DASHBOARD_SEARCH_NAV,
   getActiveNavItem,
+  getVisibleNavGroups,
   isNavItemActive,
   type DashboardNavItem,
 } from "@/components/dashboard/nav"
@@ -77,6 +77,7 @@ function SidebarContent({
 }) {
   const initials = getInitials(user.name, user.email)
   const displayName = user.name.trim() || "Traveller"
+  const navGroups = getVisibleNavGroups(user.role)
 
   return (
     <div className="flex h-full flex-col bg-card">
@@ -120,7 +121,7 @@ function SidebarContent({
         aria-label="Dashboard"
         className="min-h-0 flex-1 overflow-y-auto pb-2"
       >
-        {DASHBOARD_NAV.map((group) => (
+        {navGroups.map((group) => (
           <div key={group.label} className="mt-5 first:mt-1">
             <h2 className="px-4 pb-1.5 text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
               {group.label}

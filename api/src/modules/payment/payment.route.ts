@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import paymentController from "./payment.controller.ts";
 import bookingService from "../booking/booking.service.ts";
+import { BOOKING_STATUS_PAID } from "../booking/booking.model.ts";
 import SSLCommerzPayment from 'sslcommerz-lts'
 interface SSLCommerzResponse {
   GatewayPageURL: string;
@@ -44,10 +45,12 @@ paymentRouter.post('/init', async (req, res)=>{
         total_amount: booking.totalAmount,
         currency: 'BDT',
         tran_id: generateTransactionId(),
+        // SSLCommerz echoes value_a back in the success callback.
+        value_a: bookingId,
         success_url:`${process.env.SERVER_HOST_URL}/api/v1/payments/success`,
         fail_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/failure`,
-        cancel_url: 'http://localhost:3000/payment/cancel',
-        ipn_url: 'http://localhost:3000/ipn',
+        cancel_url: 'http://localhost:3000/payments/cancel',
+        ipn_url: `${process.env.SERVER_HOST_URL}/ipn`,
         shipping_method: 'Courier',
         product_name: 'Computer.',
         product_category: 'Electronic',
@@ -91,20 +94,42 @@ paymentRouter.post('/init', async (req, res)=>{
 //'http://localhost:3000/payment/success'
 
 paymentRouter.post('/success', async(req,res)=>{
-//   console.log('sucess on server body', req.body);
-    const {tran_id,val_id} = req.body;
+    const { val_id, value_a: bookingId } = req.body ?? {};
 
-    const validationData = {
-        val_id
+    const successUrl = `${process.env.CLIENT_HOST_URL}/payment/success`;
+    const failureUrl = `${process.env.CLIENT_HOST_URL}/payment/failure`;
+
+    if (typeof val_id !== 'string' || typeof bookingId !== 'string') {
+        res.redirect(failureUrl);
+        return;
     }
 
-const validationRes = await getSSLZc().validate(validationData)
-console.log('after validation', validationRes);
+    try {
+        const validationRes = await getSSLZc().validate({ val_id });
+        const isValid = validationRes?.status === 'VALID' || validationRes?.status === 'VALIDATED';
 
-  if(validationRes.status === 'VALID' || validationRes.status === 'VALIDED'){
-    // payment status update
-  }
-         
+        if (!isValid) {
+            res.redirect(failureUrl);
+            return;
+        }
 
-  res.redirect(`${process.env.CLIENT_HOST_URL}/payment/success`)
+        const updated = await bookingService.updateBookingStatus(
+            bookingId,
+            BOOKING_STATUS_PAID
+        );
+
+        res.redirect(updated ? successUrl : failureUrl);
+    } catch (error) {
+        console.error('Could not validate payment:', error);
+        res.redirect(failureUrl);
+    }
 })
+
+paymentRouter.post('/ipn', async (req, res) => {
+  console.log("IPN Notification:", req.body);
+
+  res.status(200).send({
+    success: true,
+    message: "IPN received"
+  });
+});

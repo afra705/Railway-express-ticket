@@ -11,6 +11,12 @@ import {
   Users,
 } from "lucide-react"
 
+import {
+  ADMIN_ROLE,
+  OPERATOR_ROLE,
+  type AppRole,
+} from "@/lib/roles"
+
 export type DashboardNavItem = {
   label: string
   href: string
@@ -23,16 +29,18 @@ export type DashboardNavItem = {
 export type DashboardNavGroup = {
   label: string
   items: DashboardNavItem[]
+  /** Omit to show the group to every role. */
+  roles?: AppRole[]
 }
 
 /**
- * Dashboard navigation. Today every signed-in account sees every link.
- * Once FR-ACC-3 role gating lands, add a `roles` field per item and filter
- * here rather than hiding links ad hoc inside components.
+ * Dashboard navigation, grouped by role surface (FR-ACC-3). Filter with
+ * `getVisibleNavGroups` rather than hiding links ad hoc inside components.
  */
 export const DASHBOARD_NAV: DashboardNavGroup[] = [
   {
     label: "Administration",
+    roles: [ADMIN_ROLE],
     items: [
       {
         label: "Overview",
@@ -57,6 +65,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
   },
   {
     label: "Operations",
+    roles: [OPERATOR_ROLE, ADMIN_ROLE],
     items: [
       {
         label: "Dashboard",
@@ -86,6 +95,12 @@ export const DASHBOARD_SEARCH_NAV: DashboardNavItem = {
   label: "Search trains",
   href: "/dashboard/search",
   icon: Search,
+}
+
+export function getVisibleNavGroups(role: AppRole) {
+  return DASHBOARD_NAV.filter(
+    (group) => !group.roles || group.roles.includes(role)
+  )
 }
 
 export function isNavItemActive(item: DashboardNavItem, pathname: string) {

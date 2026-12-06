@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Ban, CheckCircle2, XCircle } from "lucide-react"
+import { Ban, CheckCircle2, Ticket, XCircle } from "lucide-react"
 
 import Navbar from "@/app/home/Navbar"
 
@@ -48,12 +48,30 @@ export function PaymentResult({ status }: PaymentResultProps) {
             {message}
           </p>
 
-          <Link
-            href="/search"
-            className="mt-6 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {isSuccess ? "Book another trip" : "Back to search"}
-          </Link>
+          {isSuccess ? (
+            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                href="/dashboard/my-bookings"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_14px_30px_-18px_rgba(20,83,45,0.9)] transition-colors hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
+              >
+                <Ticket className="size-4" aria-hidden="true" />
+                View my bookings
+              </Link>
+              <Link
+                href="/search"
+                className="inline-flex h-10 items-center rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+              >
+                Book another trip
+              </Link>
+            </div>
+          ) : (
+            <Link
+              href="/search"
+              className="mt-6 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Back to search
+            </Link>
+          )}
         </div>
       </main>
     </div>
