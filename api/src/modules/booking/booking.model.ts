@@ -3,12 +3,15 @@ import { getDB } from "../../config/db.ts"
 import type { TrainClassKey } from "../train/train.model.ts"
 
 /**
- * A booking is saved before payment, so "unpaid" is the only status for now.
- * Confirmed/expired statuses arrive with the payment slice.
+ * A booking is saved before payment as "unpaid" and becomes "paid" once its
+ * payment is validated.
  */
 export const BOOKING_STATUS = "unpaid" as const
+export const BOOKING_STATUS_PAID = "paid" as const
 
-export type BookingStatus = typeof BOOKING_STATUS
+export type BookingStatus =
+  | typeof BOOKING_STATUS
+  | typeof BOOKING_STATUS_PAID
 
 export const PASSENGER_GENDERS = ["male", "female", "other"] as const
 

@@ -1,19 +1,51 @@
+import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import paymentController from "./payment.controller.ts";
+import bookingService from "../booking/booking.service.ts";
 import SSLCommerzPayment from 'sslcommerz-lts'
 interface SSLCommerzResponse {
   GatewayPageURL: string;
 }
+
+const getSSLZc = ()=>{
+     const sslcz = new SSLCommerzPayment(
+        process.env.SSLCOMMERZ_STORE_ID,
+        process.env.SSLCOMMERZ_STORE_PASS, 
+        process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true');
+
+        return sslcz
+}
+
+
+/** Unique per init call; SSLCommerz accepts up to 30 characters. */
+const generateTransactionId = () =>
+    `RET-${Date.now()}-${randomBytes(4).toString("hex").toUpperCase()}`;
+
 export const paymentRouter = Router();
 
 paymentRouter.get('/', paymentController.getAllPayments)
-paymentRouter.get('/init',(req, res)=>{
+paymentRouter.post('/init', async (req, res)=>{
+    const bookingId = typeof req.body?.bookingId === 'string' ? req.body.bookingId : '';
+
+    if (!bookingId) {
+        res.status(400).send({ success: false, message: 'bookingId is required.' });
+        return;
+    }
+
+    try {
+        const booking = await bookingService.getBookingById(bookingId);
+
+        if (!booking) {
+            res.status(404).send({ success: false, message: 'Booking not found.' });
+            return;
+        }
+
         const data = {
-        total_amount: 100,
+        total_amount: booking.totalAmount,
         currency: 'BDT',
-        tran_id: 'REF123', // use unique tran_id for each api call
-        success_url: 'http://localhost:3000/payment/success',
-        fail_url: 'http://localhost:3000/payment/failure',
+        tran_id: generateTransactionId(),
+        success_url:`${process.env.SERVER_HOST_URL}/api/v1/payments/success`,
+        fail_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/failure`,
         cancel_url: 'http://localhost:3000/payment/cancel',
         ipn_url: 'http://localhost:3000/ipn',
         shipping_method: 'Courier',
@@ -38,13 +70,10 @@ paymentRouter.get('/init',(req, res)=>{
         ship_postcode: 1000,
         ship_country: 'Bangladesh',
     };
-     const sslcz = new SSLCommerzPayment(
-        process.env.SSLCOMMERZ_STORE_ID,
-        process.env.SSLCOMMERZ_STORE_PASS, 
-        process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true');
+    
 
 
-  sslcz.init(data).then((apiResponse: SSLCommerzResponse) => {
+  const apiResponse: SSLCommerzResponse = await getSSLZc().init(data);
   const GatewayPageURL = apiResponse.GatewayPageURL;
 
   res.send({
@@ -53,6 +82,29 @@ paymentRouter.get('/init',(req, res)=>{
   });
 
   console.log("Redirecting to: ", GatewayPageURL);
-});
+    } catch (error) {
+        console.error("Could not start payment:", error);
+        res.status(500).send({ success: false, message: 'Could not start payment.' });
+    }
 })
 
+//'http://localhost:3000/payment/success'
+
+paymentRouter.post('/success', async(req,res)=>{
+//   console.log('sucess on server body', req.body);
+    const {tran_id,val_id} = req.body;
+
+    const validationData = {
+        val_id
+    }
+
+const validationRes = await getSSLZc().validate(validationData)
+console.log('after validation', validationRes);
+
+  if(validationRes.status === 'VALID' || validationRes.status === 'VALIDED'){
+    // payment status update
+  }
+         
+
+  res.redirect(`${process.env.CLIENT_HOST_URL}/payment/success`)
+})

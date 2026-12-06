@@ -11,7 +11,15 @@ type PaymentState =
   | { status: "starting" }
   | { status: "error"; message: string }
 
-export function PayNowButton({ amount }: { amount: number }) {
+export function PayNowButton({
+  bookingId,
+  reference,
+  amount,
+}: {
+  bookingId: string
+  reference: string
+  amount: number
+}) {
   const [state, setState] = useState<PaymentState>({ status: "idle" })
   const starting = useRef(false)
 
@@ -22,7 +30,7 @@ export function PayNowButton({ amount }: { amount: number }) {
     setState({ status: "starting" })
 
     try {
-      const url = await initPayment()
+      const url = await initPayment({ bookingId, reference })
       window.location.assign(url)
     } catch (error) {
       starting.current = false

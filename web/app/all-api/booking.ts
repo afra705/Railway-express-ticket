@@ -39,7 +39,7 @@ export interface CreateBookingInput {
 export interface BookingRecord {
   id: string
   reference: string
-  status: "unpaid"
+  status: "unpaid" | "paid"
   trainId: string
   trainName: string
   trainNumber: string

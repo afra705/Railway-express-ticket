@@ -9,6 +9,7 @@ import {
   type BookingDocument,
   type BookingPassenger,
   type BookingRecord,
+  type BookingStatus,
 } from "./booking.model.ts"
 import type { TrainClassKey } from "../train/train.model.ts"
 
@@ -98,7 +99,23 @@ const getBookingById = async (
   return booking ? toBookingRecord(booking) : null
 }
 
+/** Returns false when the booking does not exist, so callers can fail safely. */
+const updateBookingStatus = async (
+  bookingId: string,
+  status: BookingStatus
+): Promise<boolean> => {
+  if (!ObjectId.isValid(bookingId)) return false
+
+  const result = await getBookingCollection().updateOne(
+    { _id: new ObjectId(bookingId) },
+    { $set: { status, updatedAt: new Date() } }
+  )
+
+  return result.matchedCount > 0
+}
+
 export default {
   createBooking,
   getBookingById,
+  updateBookingStatus,
 }

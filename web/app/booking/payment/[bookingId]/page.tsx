@@ -277,7 +277,11 @@ export default async function PaymentPage({
             </CardContent>
 
             <CardFooter className="flex-col items-stretch gap-3">
-              <PayNowButton amount={booking.totalAmount} />
+              <PayNowButton
+                bookingId={booking.id}
+                reference={booking.reference}
+                amount={booking.totalAmount}
+              />
 
               <Link
                 href="/search"

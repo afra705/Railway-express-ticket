@@ -18,12 +18,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-/** GET /payments/init - returns the gateway URL to redirect the browser to. */
-export async function initPayment(): Promise<string> {
+export interface InitPaymentInput {
+  bookingId: string
+  reference: string
+}
+
+/** POST /payments/init - returns the gateway URL to redirect the browser to. */
+export async function initPayment(input: InitPaymentInput): Promise<string> {
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/payments/init`, { cache: "no-store" })
+    response = await fetch(`${API_BASE_URL}/payments/init`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    })
   } catch {
     throw new PaymentApiError(
       "Could not reach the payment API. Check that the backend is running."
