@@ -63,24 +63,54 @@ bookingRouter.get("/agg", async (req, res) => {
   //   }
   // ]
 
-  const pipeline = [
-    {
-      $addFields: {
-        userObjectId: {
-          $toObjectId: "userId",
-        },
+const pipeline = [
+  {
+    $addFields: {
+      trainObjectId: {
+        $toObjectId: "$trainId",
       },
     },
-    {
-      $lookup: {
-        from: "users",
-        localField: "userObjectId",
-        foreignField: '_id',
-        as: "user",
-      },
+  },
+  {
+    $lookup: {
+      from: "trains",
+      localField: "trainObjectId",
+      foreignField: "_id",
+      as: "train",
     },
-  ];
-
+  },
+  {
+    $unwind: "$train",
+  },
+  {
+    $project: {
+      trainObjectId:1,
+      _id: 1,
+      reference: 1,
+      status: 1,
+      trainId: 1,
+      trainName: 1,
+      trainNumber: 1,
+      from: 1,
+      to: 1,
+      date: 1,
+      departureTime: 1,
+      arrivalTime: 1,
+      classKey: 1,
+      coach: 1,
+      seatNumbers: 1,
+      quantity: 1,
+      farePerPassenger: 1,
+      totalAmount: 1,
+      train: 1,
+      passengers: 1,
+      contact: 1,
+      createdAt: 1,
+      updatedAt: 1,
+    
+    },
+  },
+];
   const result = await getBookingCollection().aggregate(pipeline).toArray();
 
   res.status(200).json({
