@@ -70,6 +70,10 @@ export interface GetBookingResponse {
   data: BookingRecord
 }
 
+export interface ListBookingsResponse {
+  data: BookingRecord[]
+}
+
 /**
  * A network or validation error from the booking API.
  * `errors` maps field names (for example "contact.email") to a message.
@@ -203,4 +207,42 @@ export async function getBooking(
   }
 
   return body as unknown as GetBookingResponse
+}
+
+/** GET /bookings/train/:trainId - every booking for one train, newest first. */
+export async function listBookingsByTrainId(
+  trainId: string
+): Promise<ListBookingsResponse> {
+  let response: Response
+
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/bookings/train/${encodeURIComponent(trainId)}`,
+      { cache: "no-store" }
+    )
+  } catch {
+    throw new BookingApiError(
+      "Could not reach the booking API. Check that the backend is running."
+    )
+  }
+
+  const body = await readJson(response)
+
+  if (!response.ok) {
+    throw getApiError(
+      body,
+      "Could not load the train's bookings.",
+      response.status
+    )
+  }
+
+  if (!isRecord(body) || !Array.isArray(body.data)) {
+    throw new BookingApiError(
+      "The booking API returned an unexpected response.",
+      {},
+      response.status
+    )
+  }
+
+  return body as unknown as ListBookingsResponse
 }

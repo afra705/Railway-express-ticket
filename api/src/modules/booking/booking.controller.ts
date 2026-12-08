@@ -305,6 +305,26 @@ const createBooking = async (req: Request, res: Response) => {
   }
 }
 
+const getBookingsByTrainId = async (req: Request, res: Response) => {
+  const rawTrainId = req.params.trainId
+  const trainId = Array.isArray(rawTrainId) ? (rawTrainId[0] ?? "") : rawTrainId
+
+  if (!trainId) {
+    res.status(400).json({ message: "Train id is required." })
+    return
+  }
+
+  try {
+    const bookings = await bookingService.loadBookingsByTrainId(trainId)
+    res.json({ data: bookings })
+  } catch (error) {
+    console.error("Could not load bookings for train:", error)
+    res.status(500).json({
+      message: "Could not load bookings for this train. Please try again.",
+    })
+  }
+}
+
 const getBookingById = async (req: Request, res: Response) => {
   const rawBookingId = req.params.bookingId
   const bookingId = Array.isArray(rawBookingId)
@@ -330,5 +350,6 @@ const getBookingById = async (req: Request, res: Response) => {
 
 export default {
   createBooking,
+  getBookingsByTrainId,
   getBookingById,
 }

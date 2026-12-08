@@ -9,6 +9,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Ticket,
   Trash2,
   TrainFront,
 } from "lucide-react"
@@ -88,6 +89,13 @@ function TrainRow({ train }: { train: TrainRecord }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          <Link
+            href={`/dashboard/trains/${train.id}/tickets`}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <Ticket className="size-3.5" aria-hidden="true" />
+            Tickets
+          </Link>
           <Button variant="outline" size="sm" disabled title="Coming soon">
             <Eye className="size-3.5" aria-hidden="true" />
             View details

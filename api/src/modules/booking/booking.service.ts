@@ -87,6 +87,18 @@ const createBooking = async (
   return toBookingRecord(booking)
 }
 
+/** Loads every booking for one train, newest first. */
+const loadBookingsByTrainId = async (
+  trainId: string
+): Promise<BookingRecord[]> => {
+  const bookings = await getBookingCollection()
+    .find({ trainId })
+    .sort({ createdAt: -1 })
+    .toArray()
+
+  return bookings.map(toBookingRecord)
+}
+
 const getBookingById = async (
   bookingId: string
 ): Promise<BookingRecord | null> => {
@@ -116,6 +128,7 @@ const updateBookingStatus = async (
 
 export default {
   createBooking,
+  loadBookingsByTrainId,
   getBookingById,
   updateBookingStatus,
 }
