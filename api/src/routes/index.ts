@@ -4,6 +4,7 @@ import { availabilityRouter } from "../modules/availability/availability.route.t
 import { paymentRouter } from "../modules/payment/payment.route.ts";
 import { bookingRouter } from "../modules/booking/booking.route.ts";
 import { statsRouter } from "../modules/stats/stats.route.ts";
+import { chatRouter } from "../modules/chat/chat.route.ts";
 
 const router = Router();
 router.use('/trains', trainRouter)
@@ -11,4 +12,5 @@ router.use('/availability', availabilityRouter)
 router.use('/payments', paymentRouter);
 router.use('/bookings', bookingRouter);
 router.use('/stats', statsRouter);
+router.use('/chats', chatRouter);
 export default router
