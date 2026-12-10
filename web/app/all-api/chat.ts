@@ -34,6 +34,7 @@ export async function sendChatMessage(message: string): Promise<string> {
   try {
     response = await fetch(`${API_BASE_URL}/chats`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message }),
     })

@@ -3,6 +3,7 @@ import { Router } from "express";
 import { getGeminiKey } from "../../config/env.ts";
 import { GoogleGenAI } from "@google/genai";
 import { buildChatPrompt } from "./chat.faq.ts";
+import { loadChatContext } from "./chat.context.ts";
 
 export const chatRouter = Router();
 
@@ -25,10 +26,17 @@ chatRouter.post("/", async (req, res) => {
   }
 
   try {
+    const accountContext = await loadChatContext(req.headers.cookie).catch(
+      (error) => {
+        console.error("Chat context error:", error);
+        return null;
+      }
+    );
+
     const interaction = await ai.interactions.create(
       {
         model: env.gemini_model!,
-        input: buildChatPrompt(message),
+        input: buildChatPrompt(message, accountContext),
       },
       { maxRetries: 0, timeout: 30_000 }
     );
@@ -45,9 +53,16 @@ chatRouter.post("/", async (req, res) => {
       console.error("Error Name:", error.name);
     }
 
-    res.status(503).send({
+    // Gemini reports quota and rate limits as 429. Surface that distinctly
+    // instead of the generic "unavailable" message.
+    const status = (error as { status?: number }).status === 429 ? 429 : 503;
+
+    res.status(status).send({
       success: false,
-      message: "AI service is temporarily unavailable.",
+      message:
+        status === 429
+          ? "The assistant has reached its request limit. Please try again later."
+          : "AI service is temporarily unavailable.",
       error: error instanceof Error ? error.message : "Unknown error",
     });
   }
