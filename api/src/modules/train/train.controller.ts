@@ -148,10 +148,23 @@ function parseCreateTrainInput(body: unknown): ValidationResult {
   }
 }
 
-const getAllTrains = async (_req: Request, res: Response) => {
+function parsePositiveInteger(value: unknown, fallback: number) {
+  const raw = Array.isArray(value) ? value[0] : value
+
+  if (typeof raw !== "string") return fallback
+
+  const parsed = Number.parseInt(raw, 10)
+
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
+const getAllTrains = async (req: Request, res: Response) => {
+  const page = parsePositiveInteger(req.query.page, 1)
+  const limit = parsePositiveInteger(req.query.limit, 10)
+
   try {
-    const trains = await trainService.loadAllTrains()
-    res.json({ data: trains })
+    const trains = await trainService.loadTrains(page, limit)
+    res.json(trains)
   } catch (error) {
     console.error("Could not load trains:", error)
     res.status(500).json({ message: "Could not load trains. Please try again." })

@@ -8,7 +8,7 @@ import {
   listBookingsByTrainId,
   type BookingRecord,
 } from "@/app/all-api/booking"
-import { listTrains } from "@/app/all-api/train"
+import { listAllTrains } from "@/app/all-api/train"
 import { Badge } from "@/components/ui/badge"
 import { requireDashboardRole } from "@/lib/dashboard-access"
 import { formatJourneyDate } from "@/lib/datetime"
@@ -36,11 +36,11 @@ export default async function TrainTicketsPage({
 
   const { trainId } = await params
 
-  let trains: Awaited<ReturnType<typeof listTrains>>["data"] = []
+  let trains: Awaited<ReturnType<typeof listAllTrains>>["data"] = []
   let loadError: string | null = null
 
   try {
-    trains = (await listTrains()).data
+    trains = (await listAllTrains()).data
   } catch (error) {
     loadError =
       error instanceof Error ? error.message : "Could not load the train."

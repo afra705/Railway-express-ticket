@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
-import { listTrains, type TrainRecord } from "@/app/all-api/train"
+import { listAllTrains, type TrainRecord } from "@/app/all-api/train"
 import Navbar from "@/app/home/Navbar"
 import { normalizeJourneyDate, todayIsoDate } from "@/lib/datetime"
 import { getDistanceKm } from "@/lib/stations"
@@ -34,7 +34,7 @@ export default async function TripPage({
   let loadError = false
 
   try {
-    const response = await listTrains()
+    const response = await listAllTrains()
     trains = response.data
   } catch {
     loadError = true

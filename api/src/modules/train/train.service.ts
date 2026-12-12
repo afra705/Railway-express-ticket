@@ -25,13 +25,36 @@ export interface CreateTrainInput {
   classes: TrainClassInput[]
 }
 
-const loadAllTrains = async (): Promise<TrainRecord[]> => {
-  const trains = await getTrainCollection()
-    .find()
-    .sort({ createdAt: -1 })
-    .toArray()
+export interface LoadTrainsResult {
+  data: TrainRecord[]
+  totalData: number
+  totalPages: number
+  currentPage: number
+}
 
-  return trains.map(toTrainRecord)
+const loadTrains = async (
+  page: number,
+  limit: number
+): Promise<LoadTrainsResult> => {
+  const skip = (page - 1) * limit
+  const collection = getTrainCollection()
+
+  const [totalData, trains] = await Promise.all([
+    collection.countDocuments(),
+    collection
+      .find()
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .toArray(),
+  ])
+
+  return {
+    data: trains.map(toTrainRecord),
+    totalData,
+    totalPages: Math.ceil(totalData / limit),
+    currentPage: page,
+  }
 }
 
 const createTrain = async (input: CreateTrainInput): Promise<TrainRecord> => {
@@ -63,6 +86,6 @@ const createTrain = async (input: CreateTrainInput): Promise<TrainRecord> => {
 }
 
 export default {
-  loadAllTrains,
+  loadTrains,
   createTrain,
 }

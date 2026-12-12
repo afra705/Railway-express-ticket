@@ -47,6 +47,14 @@ export interface CreateTrainResponse {
 
 export interface ListTrainsResponse {
   data: TrainRecord[]
+  totalData: number
+  totalPages: number
+  currentPage: number
+}
+
+export interface ListTrainsOptions {
+  page?: number
+  limit?: number
 }
 
 /**
@@ -98,12 +106,22 @@ function getApiError(body: unknown, fallback: string): TrainApiError {
   return new TrainApiError(message, errors)
 }
 
-/** GET /trains - newest first. */
-export async function listTrains(): Promise<ListTrainsResponse> {
+/** GET /trains - newest first, paginated. */
+export async function listTrains({
+  page = 1,
+  limit = 10,
+}: ListTrainsOptions = {}): Promise<ListTrainsResponse> {
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  })
+
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/trains`, { cache: "no-store" })
+    response = await fetch(`${API_BASE_URL}/trains?${query}`, {
+      cache: "no-store",
+    })
   } catch {
     throw new TrainApiError(
       "Could not reach the train API. Check that the backend is running."
@@ -116,11 +134,22 @@ export async function listTrains(): Promise<ListTrainsResponse> {
     throw getApiError(body, "Could not load trains.")
   }
 
-  if (!isRecord(body) || !Array.isArray(body.data)) {
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body.data) ||
+    typeof body.totalData !== "number" ||
+    typeof body.totalPages !== "number" ||
+    typeof body.currentPage !== "number"
+  ) {
     throw new TrainApiError("The train API returned an unexpected response.")
   }
 
   return body as unknown as ListTrainsResponse
+}
+
+/** GET /trains - every train for pages that need the full catalogue. */
+export async function listAllTrains(): Promise<ListTrainsResponse> {
+  return listTrains({ page: 1, limit: 1000 })
 }
 
 /** POST /trains - saves a new train in MongoDB. */

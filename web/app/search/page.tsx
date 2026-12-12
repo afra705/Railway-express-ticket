@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, Clock, TrainFront } from "lucide-react"
 
-import { listTrains, type TrainRecord } from "@/app/all-api/train"
+import { listAllTrains, type TrainRecord } from "@/app/all-api/train"
 import Navbar from "@/app/home/Navbar"
 import { ClassFilter } from "@/components/search/class-filter"
 import { TrainSearchForm } from "@/components/search/train-search-form"
@@ -193,8 +193,8 @@ export default async function SearchPage({
   let loadError = false
 
   try {
-    const response = await listTrains()
-    totalCount = response.data.length
+    const response = await listAllTrains()
+    totalCount = response.totalData
     trains = response.data.filter((train) =>
       matchesRoute(train, initialValues.from, initialValues.to)
     )
