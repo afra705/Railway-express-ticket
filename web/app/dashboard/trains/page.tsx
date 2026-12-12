@@ -21,6 +21,8 @@ import {
 } from "@/app/all-api/train"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { requireDashboardRole } from "@/lib/dashboard-access"
+import { ADMIN_ROLE, OPERATOR_ROLE } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
@@ -138,6 +140,8 @@ export default async function TrainsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  await requireDashboardRole(OPERATOR_ROLE, ADMIN_ROLE)
+
   const { created } = await searchParams
 
   let trains: TrainRecord[] = []

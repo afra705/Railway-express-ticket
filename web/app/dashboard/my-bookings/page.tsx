@@ -45,7 +45,12 @@ export default async function MyBookingsPage() {
     try {
       bookings = await db
         .collection<BookingSummary>("bookings")
-        .find({ "contact.email": email })
+        .find({
+          $or: [
+            { ownerEmail: email },
+            { ownerEmail: { $exists: false }, "contact.email": email },
+          ],
+        })
         .sort({ createdAt: -1 })
         .toArray()
     } catch (error) {

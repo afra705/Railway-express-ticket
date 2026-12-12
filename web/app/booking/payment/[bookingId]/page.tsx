@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { headers } from "next/headers"
+import { notFound, redirect } from "next/navigation"
 import { CreditCard } from "lucide-react"
 
 import {
@@ -19,6 +20,8 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { formatJourneyDate } from "@/lib/datetime"
+import { ADMIN_ROLE, DEFAULT_ROLE, isAppRole } from "@/lib/roles"
+import { getSession } from "@/lib/session"
 import { formatTaka, TRAIN_CLASS_LABELS } from "@/lib/train-fare"
 
 import { PayNowButton } from "./pay-now-button"
@@ -63,10 +66,19 @@ export default async function PaymentPage({
 }) {
   const { bookingId } = await params
 
+  // Payment is only available inside a signed-in session (FR-PAY-6).
+  const session = await getSession()
+
+  if (!session) {
+    redirect("/login")
+  }
+
+  const cookie = (await headers()).get("cookie") ?? undefined
+
   let booking: BookingRecord
 
   try {
-    const response = await getBooking(bookingId)
+    const response = await getBooking(bookingId, cookie)
     booking = response.data
   } catch (error) {
     if (error instanceof BookingApiError && error.status === 404) notFound()
@@ -76,6 +88,19 @@ export default async function PaymentPage({
         <PaymentUnavailable />
       </div>
     )
+  }
+
+  // A passenger only sees their own payment; admin may open any booking
+  // (FR-PAY-5). Everyone else gets a 404 rather than another person's fare.
+  const role = isAppRole(session.user.role)
+    ? session.user.role
+    : DEFAULT_ROLE
+  const ownsBooking =
+    booking.ownerEmail.trim().toLowerCase() ===
+    session.user.email.trim().toLowerCase()
+
+  if (role !== ADMIN_ROLE && !ownsBooking) {
+    notFound()
   }
 
   const isSeatLevel = booking.seatNumbers.length > 0

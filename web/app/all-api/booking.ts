@@ -56,6 +56,8 @@ export interface BookingRecord {
   totalAmount: number
   passengers: BookingPassengerInput[]
   contact: BookingContactInput
+  /** Account that created the booking. */
+  ownerEmail: string
   createdAt: string
   updatedAt: string
 }
@@ -141,6 +143,7 @@ export async function createBooking(
     response = await fetch(`${API_BASE_URL}/bookings`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify(input),
     })
   } catch {
@@ -177,14 +180,15 @@ export async function createBooking(
 
 /** GET /bookings/:bookingId - loads a saved booking for the payment page. */
 export async function getBooking(
-  bookingId: string
+  bookingId: string,
+  cookie?: string
 ): Promise<GetBookingResponse> {
   let response: Response
 
   try {
     response = await fetch(
       `${API_BASE_URL}/bookings/${encodeURIComponent(bookingId)}`,
-      { cache: "no-store" }
+      { cache: "no-store", headers: cookie ? { cookie } : undefined }
     )
   } catch {
     throw new BookingApiError(
@@ -211,14 +215,15 @@ export async function getBooking(
 
 /** GET /bookings/train/:trainId - every booking for one train, newest first. */
 export async function listBookingsByTrainId(
-  trainId: string
+  trainId: string,
+  cookie?: string
 ): Promise<ListBookingsResponse> {
   let response: Response
 
   try {
     response = await fetch(
       `${API_BASE_URL}/bookings/train/${encodeURIComponent(trainId)}`,
-      { cache: "no-store" }
+      { cache: "no-store", headers: cookie ? { cookie } : undefined }
     )
   } catch {
     throw new BookingApiError(

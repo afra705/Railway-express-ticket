@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react"
 import {
   CalendarDays,
   ClipboardCheck,
+  CreditCard,
   LayoutGrid,
   MapPin,
   Search,
@@ -56,6 +57,11 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       },
       { label: "Stations", href: "/dashboard/stations", icon: MapPin },
       { label: "Users", href: "/dashboard/users", icon: Users },
+      {
+        label: "Payments",
+        href: "/dashboard/payments",
+        icon: CreditCard,
+      },
       {
         label: "Bookings",
         href: "/dashboard/bookings",

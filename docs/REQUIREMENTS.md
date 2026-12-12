@@ -54,6 +54,11 @@ Status: draft for approval. IDs are stable; do not renumber.
 - **FR-PAY-2** Seats are locked only for the duration of the payment attempt.
 - **FR-PAY-3** If the lock cannot be acquired, payment does not start.
 - **FR-PAY-4** A failed or abandoned payment releases the lock and charges nothing.
+- **FR-PAY-5** Payment records (provider, transaction identifiers, amount, status and
+  timestamps) are visible only to admin. A passenger may see the amount they paid on their
+  own booking, ticket and confirmation; no other user may see another user's payment.
+- **FR-PAY-6** Payment can be initiated only from an active authenticated session. Every
+  signed-in role qualifies; anonymous visitors cannot start a payment.
 
 ### Tickets
 
@@ -72,6 +77,7 @@ Status: draft for approval. IDs are stable; do not renumber.
 
 - **FR-ADM-1** Manage users and roles (see FR-ACC-4).
 - **FR-ADM-2** View platform-wide bookings and operational data.
+- **FR-ADM-3** View payment records (FR-PAY-5).
 
 ### Notifications
 

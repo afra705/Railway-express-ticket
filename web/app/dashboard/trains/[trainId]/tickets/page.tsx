@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 import { ArrowLeft, ArrowRight, CircleAlert, Ticket } from "lucide-react"
 
@@ -9,7 +10,9 @@ import {
 } from "@/app/all-api/booking"
 import { listTrains } from "@/app/all-api/train"
 import { Badge } from "@/components/ui/badge"
+import { requireDashboardRole } from "@/lib/dashboard-access"
 import { formatJourneyDate } from "@/lib/datetime"
+import { ADMIN_ROLE, OPERATOR_ROLE } from "@/lib/roles"
 import { formatTaka, TRAIN_CLASS_LABELS } from "@/lib/train-fare"
 
 export const metadata: Metadata = {
@@ -29,6 +32,8 @@ export default async function TrainTicketsPage({
 }: {
   params: Promise<{ trainId: string }>
 }) {
+  await requireDashboardRole(OPERATOR_ROLE, ADMIN_ROLE)
+
   const { trainId } = await params
 
   let trains: Awaited<ReturnType<typeof listTrains>>["data"] = []
@@ -83,9 +88,13 @@ export default async function TrainTicketsPage({
     )
     .map((item) => item.id)
 
+  const cookie = (await headers()).get("cookie") ?? undefined
+
   try {
     const responses = await Promise.all(
-      [trainId, ...relatedTrainIds].map(listBookingsByTrainId)
+      [trainId, ...relatedTrainIds].map((id) =>
+        listBookingsByTrainId(id, cookie)
+      )
     )
 
     tickets = responses

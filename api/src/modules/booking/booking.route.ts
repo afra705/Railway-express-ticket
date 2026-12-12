@@ -2,15 +2,16 @@ import { Router } from "express";
 
 import bookingController from "./booking.controller.ts";
 import { getBookingCollection } from "./booking.model.ts";
+import { requireAdmin, requireSession, requireStaff } from "../../middleware/session.ts";
 
 export const bookingRouter = Router();
 
-bookingRouter.post("/", bookingController.createBooking);
+bookingRouter.post("/", requireSession, bookingController.createBooking);
 
-bookingRouter.get("/train/:trainId", bookingController.getBookingsByTrainId);
+bookingRouter.get("/train/:trainId", requireSession, requireStaff, bookingController.getBookingsByTrainId);
 
 // Get all bookings
-bookingRouter.get("/agg", async (req, res) => {
+bookingRouter.get("/agg", requireSession, requireAdmin, async (req, res) => {
   // const pipeline= [
   //   // {
   //   //   $match:{
@@ -121,4 +122,4 @@ const pipeline = [
 });
 
 // Get booking by ID
-bookingRouter.get("/:bookingId", bookingController.getBookingById);
+bookingRouter.get("/:bookingId", requireSession, bookingController.getBookingById);

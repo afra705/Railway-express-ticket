@@ -29,6 +29,8 @@ export interface CreateBookingInput {
   farePerPassenger: number
   passengers: BookingPassenger[]
   contact: BookingContact
+  /** Signed-in account that created the booking. */
+  ownerEmail: string
 }
 
 /** Human-readable, hard-to-guess reference such as RET-9F3A1C2B4D5E. */
@@ -78,6 +80,7 @@ const createBooking = async (
     totalAmount: input.farePerPassenger * input.passengers.length,
     passengers: input.passengers,
     contact: input.contact,
+    ownerEmail: input.ownerEmail,
     createdAt: now,
     updatedAt: now,
   }

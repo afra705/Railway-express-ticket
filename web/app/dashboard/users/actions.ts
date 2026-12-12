@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { isAppRole, ROLE_LABELS } from "@/lib/roles"
+import { ADMIN_ROLE, isAppRole, ROLE_LABELS } from "@/lib/roles"
 import { getSession } from "@/lib/session"
 import { setManagedUserRole } from "@/lib/user-admin"
 
@@ -24,8 +24,14 @@ export async function updateUserRole(
     }
   }
 
-  // TODO(FR-ACC-3, FR-ACC-4): require the admin role here. Until dashboard
-  // access control is implemented, any signed-in account can change roles.
+  // FR-ACC-3, FR-ACC-4: the page gate is not enough. Server actions are public
+  // POST endpoints, so the caller's role must be checked here as well.
+  if (!isAppRole(session.user.role) || session.user.role !== ADMIN_ROLE) {
+    return {
+      ok: false,
+      message: "Only an admin can change account roles.",
+    }
+  }
 
   const userId = formData.get("userId")
   const role = formData.get("role")

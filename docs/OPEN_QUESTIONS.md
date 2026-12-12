@@ -35,5 +35,7 @@ Do not answer these by guessing in code.
 - **Fare model (Q-02)** - resolved: distance-based; the operator sets a base fare and a
   per-km rate per class.
 - **Passenger identity (Q-08)** - resolved: name, phone and email; no national ID.
+- **Payment information boundary (Q-21)** - resolved: payment records are admin-only; a
+  passenger still sees the amount paid on their own booking, ticket and confirmation.
 - **Station dataset (Q-05)** - resolved: two to three real corridors, roughly 15-25
   stations, verified against official sources.

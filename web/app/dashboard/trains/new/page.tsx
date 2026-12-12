@@ -3,13 +3,17 @@ import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 
 import { TrainForm } from "@/app/dashboard/trains/train-form"
+import { requireDashboardRole } from "@/lib/dashboard-access"
+import { ADMIN_ROLE, OPERATOR_ROLE } from "@/lib/roles"
 
 export const metadata: Metadata = {
   title: "Add a train | Railway Express",
   description: "Add a train, its route, and the fare and seat count per class.",
 }
 
-export default function NewTrainPage() {
+export default async function NewTrainPage() {
+  await requireDashboardRole(OPERATOR_ROLE, ADMIN_ROLE)
+
   return (
     <div className="space-y-6">
       <Link

@@ -2,9 +2,9 @@ import type { Metadata } from "next"
 import { CircleAlert } from "lucide-react"
 
 import { RoleSelect } from "@/components/dashboard/role-select"
+import { requireDashboardRole } from "@/lib/dashboard-access"
 import { getInitials } from "@/lib/initials"
-import { ROLE_LABELS, type AppRole } from "@/lib/roles"
-import { getSession } from "@/lib/session"
+import { ADMIN_ROLE, ROLE_LABELS, type AppRole } from "@/lib/roles"
 import { getManagedUsers } from "@/lib/user-admin"
 import { cn } from "@/lib/utils"
 
@@ -27,10 +27,8 @@ const ROLE_BADGES: Record<AppRole, string> = {
 }
 
 export default async function UsersPage() {
-  const [session, { users, counts }] = await Promise.all([
-    getSession(),
-    getManagedUsers(),
-  ])
+  const { session } = await requireDashboardRole(ADMIN_ROLE)
+  const { users, counts } = await getManagedUsers()
 
   const stats: Array<{ label: string; value: number }> = [
     { label: "All accounts", value: counts.total },
@@ -60,9 +58,9 @@ export default async function UsersPage() {
           aria-hidden="true"
         />
         <p>
-          <span className="font-semibold">Open for now.</span> This screen is
-          not limited to admins while dashboard access control is still being
-          built. The restriction will be added with the rest of the role gates.
+          <span className="font-semibold">Admin only.</span> This screen is
+          limited to the admin role. Operators and passengers cannot open it,
+          even by typing the URL.
         </p>
       </div>
 

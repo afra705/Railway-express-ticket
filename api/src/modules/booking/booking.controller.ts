@@ -3,6 +3,7 @@ import type { Request, Response } from "express"
 import bookingService, {
   type CreateBookingInput,
 } from "./booking.service.ts"
+import type { SessionUser } from "../../middleware/session.ts"
 import {
   PASSENGER_GENDERS,
   type BookingContact,
@@ -18,8 +19,10 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+type BookingDraftInput = Omit<CreateBookingInput, "ownerEmail">
+
 type ValidationResult =
-  | { ok: true; value: CreateBookingInput }
+  | { ok: true; value: BookingDraftInput }
   | { ok: false; errors: Record<string, string> }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -290,7 +293,11 @@ const createBooking = async (req: Request, res: Response) => {
   }
 
   try {
-    const booking = await bookingService.createBooking(result.value)
+    const user = res.locals.sessionUser as SessionUser
+    const booking = await bookingService.createBooking({
+      ...result.value,
+      ownerEmail: user.email,
+    })
 
     res.status(201).json({
       message: "Booking saved as unpaid.",
@@ -336,6 +343,19 @@ const getBookingById = async (req: Request, res: Response) => {
 
     if (!booking) {
       res.status(404).json({ message: "Booking not found." })
+      return
+    }
+
+    // Passengers may only open their own booking; staff look up any booking
+    // (FR-OPR-3, FR-TKT-2).
+    const user = res.locals.sessionUser as SessionUser
+    const isStaff = user.role === "admin" || user.role === "operator"
+    const ownsBooking =
+      booking.ownerEmail.trim().toLowerCase() ===
+      user.email.trim().toLowerCase()
+
+    if (!isStaff && !ownsBooking) {
+      res.status(403).json({ message: "This booking is not available." })
       return
     }
 

@@ -31,6 +31,7 @@ export async function initPayment(input: InitPaymentInput): Promise<string> {
     response = await fetch(`${API_BASE_URL}/payments/init`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify(input),
     })
   } catch {

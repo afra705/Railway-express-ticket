@@ -109,6 +109,26 @@ export async function setManagedUserRole(
     return { ok: false, message: "That account no longer exists." }
   }
 
+  // Never leave the platform without an admin account. Without this guard the
+  // last admin could demote themselves and lock everyone out of role management.
+  const existingRole = (existing as RawUser).role
+  if (
+    isAppRole(existingRole) &&
+    existingRole === ADMIN_ROLE &&
+    role !== ADMIN_ROLE
+  ) {
+    const adminCount = await context.internalAdapter.countTotalUsers([
+      { field: "role", value: ADMIN_ROLE },
+    ])
+
+    if (adminCount <= 1) {
+      return {
+        ok: false,
+        message: "At least one admin account must remain.",
+      }
+    }
+  }
+
   const updated = await context.internalAdapter.updateUser(userId, { role })
 
   return { ok: true, user: toManagedUser(updated as RawUser) }

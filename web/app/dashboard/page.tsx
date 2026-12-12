@@ -154,17 +154,19 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <p className="mt-6 text-xs leading-5 text-muted-foreground">
-        Every new account starts with passenger access. An administrator can
-        change access from{" "}
-        <Link
-          href="/dashboard/users"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
-        >
-          Users
-        </Link>
-        .
-      </p>
+      {isAdmin && (
+        <p className="mt-6 text-xs leading-5 text-muted-foreground">
+          Every new account starts with passenger access. An administrator can
+          change access from{" "}
+          <Link
+            href="/dashboard/users"
+            className="font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            Users
+          </Link>
+          .
+        </p>
+      )}
     </div>
   )
 }

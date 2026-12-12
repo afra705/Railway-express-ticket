@@ -102,6 +102,7 @@ flowchart TD
 
 ### P6 - Lock and pay
 
+- **Gate:** only an active authenticated session can start payment (FR-PAY-6).
 - **System:** attempts the lock first. If it cannot be acquired, payment never starts
   (FR-PAY-3) and the user returns to the map or results with a clear message.
 - **Sees:** a visible countdown for the hold (Q-07; default 3 minutes) and the simulated
@@ -167,7 +168,8 @@ flowchart TD
 
 1. **A1 Sign in** with the admin role (FR-ACC-3).
 2. **A2 Users** - list users, change role or status (FR-ACC-4).
-3. **A3 Oversight** - view all bookings and operational data, read-only (FR-ADM-2, Q-09
+3. **A3 Payments** - view validated payment records, read-only (FR-PAY-5, FR-ADM-3).
+4. **A4 Oversight** - view all bookings and operational data, read-only (FR-ADM-2, Q-09
    default).
 - No booking powers in this preview. Widening admin scope is a Q-09 decision, not a flow
   detail.
@@ -233,4 +235,5 @@ trips?), **Q-04** (booking window and same-day cutoff), **Q-06** (ticket artifac
 | Booking lookup | By reference or passenger | FR-OPR-3 |
 | Train setup | Routes, classes, fares, seat counts | FR-OPR-1, FR-INV-2 |
 | Users | Role and status changes | FR-ACC-4 |
+| Payments | Payment records, admin only | FR-PAY-5, FR-ADM-3 |
 | Oversight | All bookings, read-only | FR-ADM-2 |

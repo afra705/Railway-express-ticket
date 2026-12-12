@@ -52,6 +52,8 @@ export interface BookingDocument {
   totalAmount: number
   passengers: BookingPassenger[]
   contact: BookingContact
+  /** Account that created the booking; absent on bookings saved before this field. */
+  ownerEmail?: string
   createdAt: Date
   updatedAt: Date
 }
@@ -77,6 +79,8 @@ export interface BookingRecord {
   totalAmount: number
   passengers: BookingPassenger[]
   contact: BookingContact
+  /** Account that created the booking; falls back to the contact email. */
+  ownerEmail: string
   createdAt: string
   updatedAt: string
 }
@@ -104,6 +108,7 @@ export const toBookingRecord = (booking: BookingDocument): BookingRecord => ({
   totalAmount: booking.totalAmount,
   passengers: booking.passengers,
   contact: booking.contact,
+  ownerEmail: booking.ownerEmail ?? booking.contact.email,
   createdAt: booking.createdAt.toISOString(),
   updatedAt: booking.updatedAt.toISOString(),
 })

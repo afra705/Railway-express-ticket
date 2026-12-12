@@ -132,6 +132,7 @@ export async function createTrain(
   try {
     response = await fetch(`${API_BASE_URL}/trains`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     })

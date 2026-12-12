@@ -72,6 +72,7 @@ export async function getStatsOverview(): Promise<StatsOverviewResponse> {
   try {
     response = await fetch(`${API_BASE_URL}/stats/overview`, {
       cache: "no-store",
+      credentials: "include",
     })
   } catch {
     throw new StatsApiError(
